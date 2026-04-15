@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<robot generator="Robot 7.3 (Python 3.12.0 on win32)" generated="2026-03-31T11:03:09.521920" rpa="false" schemaversion="5">
+<suite id="s1" name="Validate From Excel" source="C:\Users\Hxtreme\ai-testing-framework\robot\suites\validate_from_excel.robot">
+<kw name="Configure Run" type="SETUP">
+<kw name="No Operation" owner="BuiltIn">
+<doc>Does absolutely nothing.</doc>
+<status status="PASS" start="2026-03-31T11:03:09.621578" elapsed="0.000000"/>
+</kw>
+<status status="PASS" start="2026-03-31T11:03:09.608817" elapsed="0.012761"/>
+</kw>
+<test id="s1-t1" name="Validate All Cases From Excel" line="17">
+<kw name="Run Cases From Excel">
+<msg time="2026-03-31T11:03:09.626718" level="FAIL">No keyword with name 'Run Cases From Excel' found.</msg>
+<arg>${EXCEL_FILE}</arg>
+<status status="FAIL" start="2026-03-31T11:03:09.626718" elapsed="0.000000">No keyword with name 'Run Cases From Excel' found.</status>
+</kw>
+<status status="FAIL" start="2026-03-31T11:03:09.621578" elapsed="0.006124">No keyword with name 'Run Cases From Excel' found.</status>
+</test>
+<doc>Run Excel-driven validation using Python keywords.</doc>
+<status status="FAIL" start="2026-03-31T11:03:09.527516" elapsed="0.103717"/>
+</suite>
+<statistics>
+<total>
+<stat pass="0" fail="1" skip="0">All Tests</stat>
+</total>
+<tag>
+</tag>
+<suite>
+<stat name="Validate From Excel" id="s1" pass="0" fail="1" skip="0">Validate From Excel</stat>
+</suite>
+</statistics>
+<errors>
+<msg time="2026-03-31T11:03:09.605621" level="ERROR">Error in file 'C:\Users\Hxtreme\ai-testing-framework\robot\suites\validate_from_excel.robot' on line 3: Importing library 'core.robot_keywords.AiTestingKeywords' failed: ModuleNotFoundError: No module named 'core'
+Traceback (most recent call last):
+  None
+PYTHONPATH:
+  C:\Users\Hxtreme\ai-testing-framework\venv\Scripts\robot.exe
+  C:\Users\Hxtreme\AppData\Local\Programs\Python\Python312\python312.zip
+  C:\Users\Hxtreme\AppData\Local\Programs\Python\Python312\DLLs
+  C:\Users\Hxtreme\AppData\Local\Programs\Python\Python312\Lib
+  C:\Users\Hxtreme\AppData\Local\Programs\Python\Python312
+  C:\Users\Hxtreme\ai-testing-framework\venv
+  C:\Users\Hxtreme\ai-testing-framework\venv\Lib\site-packages</msg>
+</errors>
+</robot>
