@@ -7,6 +7,7 @@ import pytest
 import os
 import pathlib
 import sys
+import re
 from datetime import datetime
 from typing import List, Tuple
 
@@ -21,13 +22,13 @@ from core.config import (
     MOCK_REPLY,
     RAG_ENDPOINT,
     RAG_TIMEOUT,
+    MILA_DATASET,
 )
 
 # ── dataset ────────────────────────────────────────────
-MILA_DATASET = os.getenv(
-    "MILA_DATASET",
-    str(pathlib.Path(__file__).parent.parent / "data" / "MILA_Complete_Test_Dataset_1.xlsx"),
-)
+# Use the shared config dataset path, including desktop auto-detection when available.
+print(f"[DEBUG] Dataset path: {MILA_DATASET}")
+print(f"[DEBUG] File exists: {pathlib.Path(MILA_DATASET).exists()}")
 
 print(f"[DEBUG] Dataset path: {MILA_DATASET}")
 print(f"[DEBUG] File exists: {pathlib.Path(MILA_DATASET).exists()}")
@@ -78,14 +79,53 @@ def _record(result):
 # LOADERS
 # ═══════════════════════════════════════════════════════
 
-def _load_sheet(sheet):
+def _sheet_exists(sheet_name: str) -> bool:
     try:
-        return pd.read_excel(MILA_DATASET, sheet_name=sheet).fillna("")
+        return sheet_name in pd.ExcelFile(MILA_DATASET).sheet_names
+    except Exception:
+        return False
+
+
+def _load_sheet(sheet_name: str):
+    try:
+        df = pd.read_excel(MILA_DATASET, sheet_name=sheet_name, dtype=str).fillna("")
     except Exception as e:
-        pytest.skip(f"Cannot load sheet {sheet}: {e}")
+        pytest.skip(f"Cannot load sheet {sheet_name}: {e}")
+
+    first_col = str(df.columns[0]).strip()
+    if re.match(r'^(RAG|DB|HAL)-\d+$', first_col, re.IGNORECASE):
+        df = pd.read_excel(MILA_DATASET, sheet_name=sheet_name, header=None, dtype=str).fillna("")
+    return df
+
+
+def _parse_new_sheet(df, sheet_name: str):
+    rows = []
+
+    for _, row in df.iterrows():
+        test_id = str(row.iloc[0]).strip()
+        if not test_id or test_id.lower().startswith("unnamed"):
+            continue
+
+        question = str(row.iloc[3]).strip()
+        expected = str(row.iloc[5]).strip() or str(row.iloc[4]).strip()
+        if not question or not expected:
+            continue
+
+        category = str(row.iloc[1]).strip()
+        tag = str(row.iloc[6]).strip()
+        if tag and tag.lower() != category.lower():
+            category = f"{category} / {tag}" if category else tag
+
+        risk = str(row.iloc[7]).strip()
+        rows.append((test_id, category, question, expected, risk))
+
+    return rows
 
 
 def load_pain_points():
+    if _sheet_exists("RAG Test Cases"):
+        return _parse_new_sheet(_load_sheet("RAG Test Cases"), "RAG Test Cases")
+
     df = _load_sheet("Part A - Pain Points")
     return [
         (
@@ -101,6 +141,9 @@ def load_pain_points():
 
 
 def load_chatbot():
+    if _sheet_exists("RAG Test Cases"):
+        return []
+
     df = _load_sheet("Part B - AI Chatbot Testing")
     return [
         (
@@ -116,6 +159,9 @@ def load_chatbot():
 
 
 def load_knowledge():
+    if _sheet_exists("RAG Test Cases"):
+        return []
+
     df = _load_sheet("Part C - ML Knowledge")
     return [
         (
@@ -132,6 +178,9 @@ def load_knowledge():
 
 
 def load_sql():
+    if _sheet_exists("Database Test Cases"):
+        return _parse_new_sheet(_load_sheet("Database Test Cases"), "Database Test Cases")
+
     df = _load_sheet("SQL Testing")
     return [
         (
@@ -144,6 +193,13 @@ def load_sql():
         for _, r in df.iterrows()
         if str(r.get("English Question", "")).strip()
     ]
+
+
+def load_hallucination_cases():
+    if _sheet_exists("Hallucination & Data Control"):
+        return _parse_new_sheet(_load_sheet("Hallucination & Data Control"), "Hallucination & Data Control")
+
+    return load_knowledge()
 
 
 # ═══════════════════════════════════════════════════════
@@ -207,3 +263,15 @@ def test_knowledge(num, cat, sub, q, exp, risk):
 @pytest.mark.parametrize("tid,sec,q,exp,risk", load_sql())
 def test_sql(tid, sec, q, exp, risk):
     run_test("SQL", tid, sec, q, exp, risk)
+
+
+@pytest.mark.rag
+@pytest.mark.parametrize("tid,cat,q,exp,risk", load_pain_points())
+def test_rag_cases(tid, cat, q, exp, risk):
+    run_test("RAG Test Cases", tid, cat, q, exp, risk)
+
+
+@pytest.mark.hallucination
+@pytest.mark.parametrize("tid,cat,q,exp,risk", load_hallucination_cases())
+def test_hallucination_cases(tid, cat, q, exp, risk):
+    run_test("Hallucination & Data Control", tid, cat, q, exp, risk)

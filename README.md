@@ -18,7 +18,7 @@ Now enhanced with:
 
 | Layer        | File                  | Dataset                             | Coverage             |
 | ------------ | --------------------- | ----------------------------------- | -------------------- |
-| MILA Chatbot | `tests/test_mila.py`  | `MILA_Complete_Test_Dataset_1.xlsx` | Full MILA validation |
+| MILA Chatbot | `tests/test_mila.py`  | `QA_Test_Suite_GUIDE_Chatbot.xlsx` | Full MILA validation |
 
 ---
 
@@ -145,6 +145,7 @@ ai-testing-framework/
 ├── data/
 │   ├── Sriya_RAG.xlsx
 │   └── MILA_Complete_Test_Dataset_1.xlsx
+│   └── (optional desktop dataset auto-detected: QA_Test_Suite_GUIDE_Chatbot.xlsx)
 ├── tests/
 │   ├── test_basic.py
 │   └── test_mila.py         # ⭐ main test suite
@@ -241,8 +242,10 @@ POST /chat
 | `MOCK_REPLY`              | Static response         |
 | `RAG_ENDPOINT`            | MILA endpoint           |
 | `RAG_TIMEOUT`             | Timeout                 |
-| `MILA_DATASET`            | Excel dataset           |
+| `MILA_DATASET`            | Excel dataset / custom file path |
 | `OUTPUT_RESULTS_TO_EXCEL` | Enable Excel export     |
+
+> If `QA_Test_Suite_GUIDE_Chatbot.xlsx` is present on your Desktop, it's auto-detected by default. Otherwise set `MILA_DATASET` to the full file path.
 
 ---
 

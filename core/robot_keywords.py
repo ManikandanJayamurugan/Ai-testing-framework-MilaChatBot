@@ -7,6 +7,7 @@ all the routing/provider logic in Python.
 
 from __future__ import annotations
 
+import re
 from typing import Any, Dict, List, Mapping, Tuple
 
 from core.config import (
@@ -42,17 +43,34 @@ class AiTestingKeywords:
                 "Excel-driven runs require pandas. Install it with `pip install -r requirements.txt`."
             ) from e
 
-        df = pd.read_excel(path)
+        rows = _load_excel_rows(path)
 
         results: List[Tuple[str, str, str, str, bool]] = []
         failures: List[str] = []
 
-        for idx, row in df.iterrows():
-            row_dict: Dict[str, Any] = row.to_dict()
-
-            question_type = _safe_str(row_dict, "Question Type") or _safe_str_by_index(row, 0) or "Unknown"
-            question = _safe_str(row_dict, "Question") or _safe_str_by_index(row, 1)
-            curated_expected = _safe_str(row_dict, "Expected") or _safe_str_by_index(row, 2)
+        for idx, (row, row_dict) in enumerate(rows):
+            question_type = (
+                _safe_str(row_dict, "Category")
+                or _safe_str(row_dict, "Question Type")
+                or _safe_str_by_index(row, 1)
+                or _safe_str_by_index(row, 0)
+                or "Unknown"
+            )
+            question = (
+                _safe_str(row_dict, "Question")
+                or _safe_str(row_dict, "Exact Question / Action")
+                or _safe_str(row_dict, "English Question")
+                or _safe_str_by_index(row, 3)
+                or _safe_str_by_index(row, 1)
+            )
+            curated_expected = (
+                _safe_str(row_dict, "Expected")
+                or _safe_str(row_dict, "Expected Answer")
+                or _safe_str(row_dict, "Expected Result")
+                or _safe_str_by_index(row, 5)
+                or _safe_str_by_index(row, 4)
+                or _safe_str_by_index(row, 2)
+            )
 
             if not question:
                 # Skip empty rows
@@ -127,4 +145,34 @@ def _safe_str_by_index(row: Any, idx: int) -> str:
     if v is None:
         return ""
     return str(v).strip()
+
+
+def _load_excel_rows(path: str) -> List[Tuple[Any, Dict[str, Any]]]:
+    try:
+        import pandas as pd  # type: ignore
+    except Exception as e:
+        raise RuntimeError(
+            "Excel-driven runs require pandas. Install it with `pip install -r requirements.txt`."
+        ) from e
+
+    rows: List[Tuple[Any, Dict[str, Any]]] = []
+    workbook = pd.ExcelFile(path)
+
+    for sheet in workbook.sheet_names:
+        if "summary" in sheet.lower():
+            continue
+
+        df = pd.read_excel(path, sheet_name=sheet, dtype=str)
+        first_col = str(df.columns[0]).strip() if len(df.columns) > 0 else ""
+        if re.match(r'^(RAG|DB|HAL)-\d+$', first_col, re.IGNORECASE):
+            df = pd.read_excel(path, sheet_name=sheet, header=None, dtype=str).fillna("")
+        else:
+            df = df.fillna("")
+
+        for _, row in df.iterrows():
+            if _safe_str_by_index(row, 0).lower().startswith("unnamed"):
+                continue
+            rows.append((row, row.to_dict()))
+
+    return rows
 
