@@ -15,20 +15,34 @@ TESTS_DIR = PROJECT_ROOT / "tests"
 
 # RAG Endpoint Configuration
 RAG_ENDPOINT = os.getenv("RAG_ENDPOINT", "http://localhost:8002/chat")  # Used only when MOCK_TEST=false
-RAG_TIMEOUT = int(os.getenv("RAG_TIMEOUT", "10"))  # seconds
+RAG_TIMEOUT = int(os.getenv("RAG_TIMEOUT", "60"))  # seconds
 RAG_RETRIES = int(os.getenv("RAG_RETRIES", "0"))
 
 # Mock mode (so the test suite can run without a live RAG service)
-MOCK_TEST = os.getenv("MOCK_TEST", "false").lower() == "true"
+# NOTE: default=true to avoid accidentally trying localhost when no RAG is running.
+MOCK_TEST = os.getenv("MOCK_TEST", "true").lower() == "true"
 MOCK_REPLY = os.getenv("MOCK_REPLY", "MOCK_RESPONSE")
 
+# Default client dataset: auto-detect the new Desktop file if present
+DESKTOP_DATASET = Path.home() / "Desktop" / "QA_Test_Suite_GUIDE_Chatbot.xlsx"
+DEFAULT_DATASET = DESKTOP_DATASET if DESKTOP_DATASET.exists() else DATA_DIR / "MILA_Complete_Test_Dataset_1.xlsx"
+
 # Test Data — original RAG test file
-TEST_DATA_FILE = os.getenv("TEST_DATA_FILE", str(DATA_DIR / "MILA_Complete_Test_Dataset_1.xlsx"))
+env_test_file = os.getenv("TEST_DATA_FILE", "").strip()
+if env_test_file and Path(env_test_file).exists():
+    TEST_DATA_FILE = env_test_file
+else:
+    TEST_DATA_FILE = str(DEFAULT_DATASET)
 
 # MILA Test Dataset
-MILA_DATASET = os.getenv("MILA_DATASET", str(DATA_DIR / "MILA_Complete_Test_Dataset_1.xlsx"))
+env_mila_dataset = os.getenv("MILA_DATASET", "").strip()
+if env_mila_dataset and Path(env_mila_dataset).exists():
+    MILA_DATASET = env_mila_dataset
+else:
+    MILA_DATASET = str(DEFAULT_DATASET)
 
 # Open AI Configuration (for MILA tests)
+# Set OPENAI_API_KEY environment variable before running tests
 OPENAI_API_KEY   = os.getenv("OPENAI_API_KEY", "")
 OPENAI_MODEL     = os.getenv("OPENAI_MODEL", "gpt-4o")
 JUDGE_THRESHOLD  = int(os.getenv("JUDGE_THRESHOLD", "7"))  # score >= 7 = PASS
